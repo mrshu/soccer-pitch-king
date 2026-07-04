@@ -489,12 +489,16 @@ export function createScene(canvas) {
   };
 
   const dots = {
+    // The guide is drawn flat on the pitch (x/z only): a 3D lofted arc
+    // viewed from the low chase camera reads as aiming somewhere else
+    // entirely, while a floor path always points where the ball goes
+    // and still bends visibly with curl.
     show(path) {
       const n = Math.min(path.length, DOTS_N);
       dotsMesh.count = n;
       for (let i = 0; i < n; i++) {
         const p = path[i];
-        dummy.position.set(p.x, p.y, p.z);
+        dummy.position.set(p.x, 0.09, p.z);
         dummy.scale.setScalar(1 - (i / n) * 0.6);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
