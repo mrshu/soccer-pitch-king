@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soccer Pitch King</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7ed4f2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="screen hidden">
+    <div class="hud-row">
+      <button id="btn-back" class="chip icon-btn" aria-label="Level map">🏟️</button>
+      <div id="hud-level" class="chip level-chip">1</div>
+      <div id="hud-stars" class="chip stars-chip">☆☆☆</div>
+      <button id="btn-retry" class="chip icon-btn" aria-label="Retry">↻</button>
+    </div>
+  </div>
+
+  <!-- Big feedback banners -->
+  <div id="banner" class="banner hidden"><span id="banner-text">GOAL!</span></div>
+  <div id="subbanner" class="subbanner hidden">TAP FOR NEXT</div>
+
+  <!-- Ghost finger tutorial -->
+  <div id="ghost" class="hidden">
+    <svg viewBox="0 0 64 64" width="72" height="72">
+      <circle cx="32" cy="32" r="14" fill="#ffffff" opacity="0.35"/>
+      <path d="M30 14c0-3 5-3 5 0v16l3-5c2-3 6-1 5 2 0 0 3-2 5 0s1 4 1 4 4 0 4 3l-2 11c-1 6-5 9-11 9h-4c-4 0-7-2-9-5l-7-11c-2-3 2-6 5-4l5 4V14z"
+            fill="#ffe9c9" stroke="#20315c" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title" class="screen center-col">
+    <div class="sky-decor"></div>
+    <div class="title-crown">👑</div>
+    <h1 class="game-title"><span>SOCCER</span><span>PITCH</span><span class="gold">KING</span></h1>
+    <div class="title-ball">⚽</div>
+    <button id="btn-play" class="big-btn">▶ PLAY</button>
+    <button id="btn-mute-title" class="chip icon-btn corner-br" aria-label="Sound">🔊</button>
+  </div>
+
+  <!-- Level map -->
+  <div id="map" class="screen hidden">
+    <div class="map-head">
+      <button id="btn-home" class="chip icon-btn" aria-label="Home">🏠</button>
+      <div class="chip crowns-chip"><span class="crown-ico">👑</span><span id="crown-count">0</span></div>
+      <button id="btn-skins" class="chip icon-btn" aria-label="Ball skins">⚽</button>
+    </div>
+    <div id="level-grid"></div>
+  </div>
+
+  <!-- Skins drawer -->
+  <div id="skins" class="screen hidden center-col">
+    <h2 class="panel-title">PICK A BALL!</h2>
+    <div id="skin-grid"></div>
+    <button id="btn-skins-close" class="big-btn small">OK!</button>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
