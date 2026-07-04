@@ -41,6 +41,15 @@ html, body {
   touch-action: none;
 }
 
+#swipe2d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 12;          /* above the 3D view, below HUD chips */
+  pointer-events: none;
+}
+
 .hidden { display: none !important; }
 
 .screen {

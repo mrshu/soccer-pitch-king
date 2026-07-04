@@ -363,16 +363,28 @@ export function createScene(canvas) {
   scene.add(trailMesh);
   const trailPts = [];
 
-  // aim dots
+  // aim guide: white dots along the real 3D arc, plus dark shadow discs
+  // on the grass below each one — the widening gap between a dot and its
+  // shadow is what tells the player "this shot climbs".
   const DOTS_N = 34;
   const dotsMesh = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.14, 8, 6),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }),
     DOTS_N
   );
   dotsMesh.count = 0;
   dotsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(dotsMesh);
+  const shadowDotGeo = new THREE.CircleGeometry(0.16, 10);
+  shadowDotGeo.rotateX(-Math.PI / 2);
+  const shadowDotsMesh = new THREE.InstancedMesh(
+    shadowDotGeo,
+    new THREE.MeshBasicMaterial({ color: 0x134a1c, transparent: true, opacity: 0.4, depthWrite: false }),
+    DOTS_N
+  );
+  shadowDotsMesh.count = 0;
+  shadowDotsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(shadowDotsMesh);
 
   // confetti
   const CONF_N = 200;
@@ -489,24 +501,28 @@ export function createScene(canvas) {
   };
 
   const dots = {
-    // The guide is drawn flat on the pitch (x/z only): a 3D lofted arc
-    // viewed from the low chase camera reads as aiming somewhere else
-    // entirely, while a floor path always points where the ball goes
-    // and still bends visibly with curl.
     show(path) {
       const n = Math.min(path.length, DOTS_N);
       dotsMesh.count = n;
+      shadowDotsMesh.count = n;
       for (let i = 0; i < n; i++) {
         const p = path[i];
-        dummy.position.set(p.x, 0.09, p.z);
-        dummy.scale.setScalar(1 - (i / n) * 0.6);
+        const shrink = 1 - (i / n) * 0.6;
+        dummy.position.set(p.x, Math.max(p.y, 0.12), p.z);
+        dummy.scale.setScalar(shrink);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         dotsMesh.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(p.x, 0.03, p.z);
+        dummy.updateMatrix();
+        shadowDotsMesh.setMatrixAt(i, dummy.matrix);
       }
-      if (n) dotsMesh.instanceMatrix.needsUpdate = true;
+      if (n) {
+        dotsMesh.instanceMatrix.needsUpdate = true;
+        shadowDotsMesh.instanceMatrix.needsUpdate = true;
+      }
     },
-    hide() { dotsMesh.count = 0; },
+    hide() { dotsMesh.count = 0; shadowDotsMesh.count = 0; },
   };
 
   function confettiBurst(x, y, z) {

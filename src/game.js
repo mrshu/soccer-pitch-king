@@ -119,16 +119,18 @@ export class Game {
 
   onDragMove(points) {
     if (!this.aiming || this.state !== 'aim') return;
+    this.ui.drawSwipe(points);
     const sw = computeSwipe(points, window.innerHeight);
     if (!sw) { this.s.dots.hide(); return; }
     const kick = this.#swipeToKick(sw);
     const ball0 = makeBall(this.ball.x, this.ball.z);
     launch(ball0, kick.dirX, kick.dirZ, kick.speed, kick.loft, kick.spin);
-    const r = simulate(ball0, this.world, { maxTime: 1.05, keeperMode: 'off', samplePath: true });
-    this.s.dots.show(r.path.slice(0, 22)); // soft prediction: only the start
+    const r = simulate(ball0, this.world, { maxTime: 1.3, keeperMode: 'off', samplePath: true });
+    this.s.dots.show(r.path.slice(0, 26)); // soft prediction: only the start
   }
 
   onDragEnd(points) {
+    this.ui.clearSwipe();
     if (!this.aiming || this.state !== 'aim') { this.aiming = false; return; }
     this.aiming = false;
     this.s.dots.hide();

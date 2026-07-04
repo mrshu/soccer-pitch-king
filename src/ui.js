@@ -122,12 +122,60 @@ export function createUI(handlers) {
     flash.classList.add('on');
   }
 
+  // ---------- swipe trail ----------
+  // The player's own finger path, drawn live: a bowed stroke on screen is
+  // what makes "curved swipe = curved shot" click for kids.
+  const swipeCanvas = $('swipe2d');
+  const swipeCtx = swipeCanvas.getContext('2d');
+  function sizeSwipeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    swipeCanvas.width = window.innerWidth * dpr;
+    swipeCanvas.height = window.innerHeight * dpr;
+    swipeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeSwipeCanvas();
+  window.addEventListener('resize', sizeSwipeCanvas);
+
+  function drawSwipe(points) {
+    swipeCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (points.length < 2) return;
+    swipeCtx.lineCap = 'round';
+    swipeCtx.lineJoin = 'round';
+    // fat soft under-stroke + bright core, like chalk on the screen
+    for (const [w, style] of [[14, 'rgba(32,49,92,0.28)'], [8, 'rgba(255,255,255,0.9)']]) {
+      swipeCtx.lineWidth = w;
+      swipeCtx.strokeStyle = style;
+      swipeCtx.beginPath();
+      swipeCtx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) swipeCtx.lineTo(points[i].x, points[i].y);
+      swipeCtx.stroke();
+    }
+    // arrow head at the finger
+    const tip = points[points.length - 1];
+    swipeCtx.fillStyle = 'rgba(255,255,255,0.95)';
+    swipeCtx.beginPath();
+    swipeCtx.arc(tip.x, tip.y, 9, 0, Math.PI * 2);
+    swipeCtx.fill();
+  }
+  function clearSwipe() {
+    swipeCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
   // ---------- ghost finger ----------
   let ghostRAF = 0;
   function showGhost(from, to, curved) {
     hideGhost();
     el.ghost.classList.remove('hidden');
     const t0 = performance.now();
+    const mx = (from.x + to.x) / 2 + (curved ? (to.y - from.y) * 0.35 : 0);
+    const my = (from.y + to.y) / 2 + (curved ? (from.x - to.x) * 0.35 : 0);
+    const bezier = (u) => { // quadratic bezier for curved hint, straight otherwise
+      const a = 1 - u;
+      return {
+        x: a * a * from.x + 2 * a * u * mx + u * u * to.x,
+        y: a * a * from.y + 2 * a * u * my + u * u * to.y,
+      };
+    };
     const tick = (now) => {
       const cycle = 1800;
       const t = ((now - t0) % cycle) / cycle;
@@ -135,18 +183,16 @@ export function createUI(handlers) {
       if (t < 0.7) {
         const u = t / 0.7;
         const ease = u * u * (3 - 2 * u);
-        const mx = (from.x + to.x) / 2 + (curved ? (to.y - from.y) * 0.35 : 0);
-        const my = (from.y + to.y) / 2 + (curved ? (from.x - to.x) * 0.35 : 0);
-        // quadratic bezier for curved hint, straight otherwise
-        const a = 1 - ease;
-        p = {
-          x: a * a * from.x + 2 * a * ease * mx + ease * ease * to.x,
-          y: a * a * from.y + 2 * a * ease * my + ease * ease * to.y,
-        };
+        p = bezier(ease);
         el.ghost.style.opacity = '1';
+        // chalk the stroke behind the finger so the swipe SHAPE is taught
+        const pts = [];
+        for (let k = 0; k <= 16; k++) pts.push(bezier((k / 16) * ease));
+        drawSwipe(pts);
       } else {
         p = to;
         el.ghost.style.opacity = String(Math.max(0, 1 - (t - 0.7) / 0.15));
+        clearSwipe();
       }
       el.ghost.style.transform = `translate(${p.x - 20}px, ${p.y - 12}px)`;
       ghostRAF = requestAnimationFrame(tick);
@@ -157,7 +203,8 @@ export function createUI(handlers) {
     cancelAnimationFrame(ghostRAF);
     ghostRAF = 0;
     el.ghost.classList.add('hidden');
+    clearSwipe();
   }
 
-  return { show, setHUD, showBanner, hideBanner, flashScreen, showGhost, hideGhost, buildMap };
+  return { show, setHUD, showBanner, hideBanner, flashScreen, showGhost, hideGhost, buildMap, drawSwipe, clearSwipe };
 }
