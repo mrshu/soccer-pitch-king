@@ -240,12 +240,13 @@ export class Game {
       if (!best) return kick;
     }
 
-    // Prefer a subtle (blended) correction, but only if it still scores —
-    // otherwise apply the full verified candidate. Never launch an
-    // "assisted" shot that the sim says will miss.
+    // Apply only a blended fraction of the correction. If the softened
+    // shot still misses, that's a fair near-miss — drama, not failure.
+    // Only after repeated misses (mercy) do we escalate to the full
+    // verified candidate so nobody gets truly stuck.
     let off = best.off * assist.blend;
     let sm = lerp(1, best.sm, assist.blend);
-    if (assist.blend < 1 && !good(tryShot(off, sm))) {
+    if (this.missStreak >= 2 && !good(tryShot(off, sm))) {
       off = best.off;
       sm = best.sm;
     }
@@ -456,16 +457,21 @@ export class Game {
           const mercy = Math.pow(0.88, Math.min(this.missStreak, 4));
           const tHit = Math.max(0, (this.ball.z - k.z) / -this.ball.vz);
           // keepers misjudge curl — that's the fun
-          const predX = clamp(this.ball.x + this.ball.vx * tHit * 0.85, -(GOAL_W / 2 - 0.5), GOAL_W / 2 - 0.5);
+          const rawPredX = this.ball.x + this.ball.vx * tHit * 0.85;
+          const predX = clamp(rawPredX, -(GOAL_W / 2 - 0.5), GOAL_W / 2 - 0.5);
           const dx = predX - k.x;
           const mv = clamp(dx, -cfg.speed * mercy * sdt, cfg.speed * mercy * sdt);
           k.x += mv;
           // keepers can't slide across the whole goal — corners stay open
           k.x = clamp(k.x, cfg.x - 1.7, cfg.x + 1.7);
           k.vx = mv / Math.max(sdt, 1e-4);
-          if (this.ball.z < 5 && Math.abs(dx) > 0.9) {
+          // Dive only for shots that are on target AND need a stretch.
+          // Close balls are caught standing; wide balls just get watched.
+          const onTarget = Math.abs(rawPredX) < GOAL_W / 2 + 0.2;
+          if (this.ball.z < 5 && onTarget && Math.abs(dx) > 0.9 && Math.abs(dx) < 3.0) {
             // commit to the dive: stop tracking, so late curl wins
             k.diving = true;
+            k.diveDir = Math.sign(dx) || 1;
             k.w = 2.0;
             k.x = clamp(k.x + clamp(dx, -1.0, 1.0) * 0.5, cfg.x - 2.1, cfg.x + 2.1);
           }
@@ -505,7 +511,7 @@ export class Game {
     if (k && r.keeper) {
       r.keeper.position.x = k.x;
       const lean = clamp((k.vx || 0) / Math.max(k.cfg.speed, 1), -1, 1);
-      r.keeper.rotation.z = k.diving ? -Math.sign(lean || 1) * 0.9 : -lean * 0.25;
+      r.keeper.rotation.z = k.diving ? -(k.diveDir || 1) * 0.9 : -lean * 0.25;
       r.keeper.position.y = k.diving ? -0.35 : 0;
     }
 
