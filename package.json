@@ -1,0 +1,9 @@
+{
+  "name": "soccer-pitch-king",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/validate-levels.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}
